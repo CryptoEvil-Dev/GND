@@ -1,0 +1,93 @@
+#include <gtest/gtest.h>
+
+#include <event/events.hpp>
+#include <net/tcp.hpp>
+
+#include "fixtures/event_handlers.hpp"
+
+using namespace std::chrono_literals;
+using test_event::LoopThread;
+using test_event::ListenerHandler;
+using test_event::wait_until;
+
+TEST(EventCtlIntegration, EchoRoundTrip) {
+    event::EventCtl ctl;
+
+    net::TcpListener listener = net::TcpListener::bind(net::SocketAddr("127.0.0.1:0"));
+    ASSERT_TRUE(listener.set_nonblocking(true));
+    const auto bound = listener.address();
+
+    ListenerHandler lh(listener);
+    EXPECT_NO_THROW(ctl.add(lh.fd(), EPOLLIN, lh));
+
+    LoopThread loop(ctl);
+
+    net::TcpStream client = net::TcpStream::connect(bound);
+    ASSERT_TRUE(client.set_nonblocking(true));
+
+    const std::string msg = "hello";
+    {
+        auto w = client.write(std::span<char>(
+            const_cast<char*>(msg.data()), msg.size()));
+        ASSERT_TRUE(w.ok() || w.would_block());
+    }
+
+    std::string echo;
+    echo.reserve(msg.size());
+    char buf[64];
+    ASSERT_TRUE(wait_until([&] {
+        auto r = client.read(std::span<char>(buf, sizeof(buf)));
+        if (r.ok()) { echo.append(buf, r.bytes); return echo.size() >= msg.size(); }
+        if (r.would_block() || r.closed()) return false;
+        return true;
+    }, 5s)) << "timeout waiting for echo";
+
+    EXPECT_EQ(echo, msg);
+}
+
+
+TEST(EventCtlIntegration, EchoWhileStop) {
+    event::EventCtl ctl;
+
+    net::TcpListener listener = net::TcpListener::bind(net::SocketAddr("127.0.0.1:0"));
+    listener.set_nonblocking(true);
+    const net::SocketAddr bound = listener.address();
+
+    test_event::SimpleListener lh(listener);
+    ctl.add(lh.fd(), EPOLLIN, lh);
+
+    std::jthread _th([&]() {
+        std::this_thread::sleep_for(std::chrono::microseconds(10));
+
+        net::TcpStream client = net::TcpStream::connect(bound);
+        client.set_nonblocking(true);
+
+        {
+            const std::string msg = "hello world";
+            {
+                auto w = client.write(std::span<char>(const_cast<char*>(msg.data()), msg.size()));
+                ASSERT_TRUE(w.ok() || w.would_block());
+            }
+
+            std::string echo;
+            echo.resize(1400);
+            net::IoResult res = client.read(std::span<char>(echo.data(), echo.size()));
+            ASSERT_TRUE(res.ok());
+            echo.resize(res.bytes);
+
+            // ASSERT_STREQ(msg, echo);
+            ASSERT_EQ(msg, echo);
+            
+        }
+
+        {
+            const std::string msg = "STOPLEASE";
+            {
+                auto w = client.write(std::span<char>(const_cast<char*>(msg.data()), msg.size()));
+                ASSERT_TRUE(w.ok() || w.would_block());
+            }
+        }
+    });
+    ctl.run();
+    ctl.del(listener.descriptor());
+}
