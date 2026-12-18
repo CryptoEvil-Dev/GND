@@ -18,6 +18,7 @@
 
 #pragma once
 #include <net/addrs.hpp>
+#include <charconv>
 #include <stdint.h>
 #include <string>
 #include <vector>

@@ -18,6 +18,7 @@
 
 #pragma once
 #include <net/addrs.hpp>
+#include <span>
 
 namespace net {
 

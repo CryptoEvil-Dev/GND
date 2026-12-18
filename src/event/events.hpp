@@ -18,10 +18,28 @@
 
 #pragma once
 
-
-#include <sys/epoll.h>
+#include <cstdint>
 #include <memory>
-#include <vector>
+
+#if __has_include(<sys/epoll.h>)
+#include <sys/epoll.h>
+#else
+#ifndef EPOLLIN
+#define EPOLLIN 0x001
+#endif
+#ifndef EPOLLOUT
+#define EPOLLOUT 0x004
+#endif
+#ifndef EPOLLERR
+#define EPOLLERR 0x008
+#endif
+#ifndef EPOLLHUP
+#define EPOLLHUP 0x010
+#endif
+#ifndef EPOLLET
+#define EPOLLET (1U << 31)
+#endif
+#endif
 
 namespace event {
 
@@ -48,11 +66,8 @@ public:
     void stop();
 
 private:
-    int epfd;
-    int wakeupfd;
-    bool running = false;
-    std::vector<struct ::epoll_event> events;
-    std::vector<struct ::epoll_event> local_ev;
+    class Impl;
+    std::unique_ptr<Impl> impl;
 };
 
 class IEventHandler {

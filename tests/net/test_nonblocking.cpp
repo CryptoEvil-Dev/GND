@@ -18,11 +18,13 @@
 
 #include <gtest/gtest.h>
 #include <net/tcp.hpp>
+#if defined(__linux__)
 #include <sys/epoll.h>
+#endif
 #include <thread>
 #include <vector>
 
-
+#if defined(__linux__)
 TEST(TcpListener, MultiListeners) {
     constexpr int N = 100;
 
@@ -83,3 +85,4 @@ TEST(TcpListener, MultiListeners) {
     EXPECT_EQ(total, N);
     ::close(epfd);
 }
+#endif

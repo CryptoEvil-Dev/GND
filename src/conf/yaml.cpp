@@ -20,6 +20,7 @@
 #include <ryml.hpp>
 #include <fstream>
 #include <filesystem>
+#include <sstream>
 
 namespace conf {
 
