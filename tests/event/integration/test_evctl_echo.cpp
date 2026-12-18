@@ -82,27 +82,52 @@ TEST(EventCtlIntegration, EchoWhileStop) {
 
         {
             const std::string msg = "hello world";
-            {
-                auto w = client.write(std::span<char>(const_cast<char*>(msg.data()), msg.size()));
-                ASSERT_TRUE(w.ok() || w.would_block());
+            size_t written = 0;
+            const bool sent = wait_until([&] {
+                auto result = client.write(std::span<char>(
+                    const_cast<char*>(msg.data() + written), msg.size() - written));
+                if(result.ok()) written += result.bytes;
+                return written == msg.size();
+            });
+            if(!sent) {
+                ADD_FAILURE() << "failed to send echo request";
+                ctl.stop();
+                return;
             }
 
             std::string echo;
             echo.resize(1400);
-            net::IoResult res = client.read(std::span<char>(echo.data(), echo.size()));
-            ASSERT_TRUE(res.ok());
-            echo.resize(res.bytes);
+            net::IoResult res;
+            const bool received = wait_until([&] {
+                res = client.read(std::span<char>(echo.data(), echo.size()));
+                if(res.ok()) {
+                    echo.resize(res.bytes);
+                    return true;
+                }
+                return res.closed() || res.error();
+            });
+            if(!received || !res.ok()) {
+                ADD_FAILURE() << "failed to receive echo";
+                ctl.stop();
+                return;
+            }
 
-            // ASSERT_STREQ(msg, echo);
-            ASSERT_EQ(msg, echo);
+            EXPECT_EQ(msg, echo);
             
         }
 
         {
             const std::string msg = "STOPLEASE";
-            {
-                auto w = client.write(std::span<char>(const_cast<char*>(msg.data()), msg.size()));
-                ASSERT_TRUE(w.ok() || w.would_block());
+            size_t written = 0;
+            const bool sent = wait_until([&] {
+                auto result = client.write(std::span<char>(
+                    const_cast<char*>(msg.data() + written), msg.size() - written));
+                if(result.ok()) written += result.bytes;
+                return written == msg.size();
+            });
+            if(!sent) {
+                ADD_FAILURE() << "failed to send stop command";
+                ctl.stop();
             }
         }
     });

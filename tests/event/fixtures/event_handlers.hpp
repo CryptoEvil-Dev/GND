@@ -181,7 +181,7 @@ public:
         buffer.resize(1400);
         for(;;) {
             net::IoResult res = _stream.read(std::span<char>(buffer.data(), buffer.size()));
-            if(res.would_block()) continue;
+            if(res.would_block()) return;
 
             if(res.ok()) {
                 buffer.resize(res.bytes);
@@ -190,6 +190,7 @@ public:
                     ev.del(_stream.descriptor());
                     _stream.close();
                     ev.stop();
+                    return;
                 }
 
                 ev.mod(_stream.descriptor(), EPOLLOUT);
@@ -210,9 +211,14 @@ public:
 
         for(;;) {
             net::IoResult res = _stream.write(std::span<char>(buffer.data(), buffer.size()));
-            if(res.would_block()) continue;
+            if(res.would_block()) return;
 
             if(res.ok()) {
+                if(res.bytes < buffer.size()) {
+                    buffer.erase(0, res.bytes);
+                    return;
+                }
+                buffer.clear();
                 ev.mod(_stream.descriptor(), EPOLLIN);
             } else {
                 ev.del(_stream.descriptor());
