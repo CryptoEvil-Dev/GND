@@ -29,8 +29,14 @@ endif()
 add_subdirectory(src/net)
 add_subdirectory(src/conf)
 add_subdirectory(src/event)
+
+option(BUILD_BENCHMARKS "Build benchmark programs" ON)
+if(BUILD_BENCHMARKS)
+    add_subdirectory(benchmark)
+endif()
+
 add_executable(main main.cpp)
-target_link_libraries(main PRIVATE netlib conflib)
+target_link_libraries(main PRIVATE netlib conflib eventlib)
 
 option(BUILD_TESTING "Build the testing suite" ON)
 if(BUILD_TESTING)
