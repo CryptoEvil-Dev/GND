@@ -21,21 +21,21 @@ else()
     set(LIBURING_TARGET liburing::liburing)
 endif()
 
-add_executable(epoll_vs_uring epoll_vs_uring.cpp)
-target_link_libraries(epoll_vs_uring PRIVATE
+add_executable(epoll_bench epoll_bench.cpp)
+target_link_libraries(epoll_bench PRIVATE
     netlib
     conflib
     eventlib
     ${LIBURING_TARGET}
 )
 
-set_target_properties(epoll_vs_uring PROPERTIES
+set_target_properties(epoll_bench PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/benchmark"
 )
 
 # Multi-configuration generators otherwise append a configuration directory.
 foreach(config DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
-    set_target_properties(epoll_vs_uring PROPERTIES
+    set_target_properties(epoll_bench PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY_${config} "${CMAKE_BINARY_DIR}/benchmark"
     )
 endforeach()
