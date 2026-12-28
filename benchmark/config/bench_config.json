@@ -1,0 +1,22 @@
+{
+    "stages": [{
+        "threads": 1,
+        "requests": 100,
+        "data": ["Hello epoll_bench"]
+    },
+    {
+        "threads": 2,
+        "requests": 100,
+        "data": ["Hello epoll_bench"]
+    },
+    {
+        "threads": 4,
+        "requests": 100,
+        "data": ["Hello epoll_bench"]
+    },
+    {
+        "threads": 8,
+        "requests": 1024,
+        "data": ["{{ RANDOM(500) }}"]
+    }]
+}

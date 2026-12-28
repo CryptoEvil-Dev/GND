@@ -24,16 +24,18 @@
 #include <vector>
 #include <memory>
 
+#include <chrono>
 
-// TODO: Add a timestamp's for fixed (packet recieved, packet sent).
+// TODO: Add a monotonically increasing timestamp's for fixed (packet recieved, packet sent).
 
 class StreamHandler : public event::IEventHandler {
 public:
-    explicit StreamHandler(net::TcpStream s) : _stream(std::move(s)) {
-        // this->buffer.resize(1400);
-    };
+    explicit StreamHandler(net::TcpStream s) : _stream(std::move(s)) {};
     void on_read(event::EventCtl& ctl) override {
         if(this->buffer.empty()) {
+            auto time_now = std::chrono::system_clock::now();
+            auto time_ms = std::chrono::duration_cast<std::chrono::microseconds>(time_now.time_since_epoch()).count();
+            
             this->buffer.resize(1400);
             net::IoResult res = this->_stream.read(buffer);
             if(res.would_block()) {
@@ -47,6 +49,8 @@ public:
                     ctl.stop();
                     return;
                 }
+
+                this->buffer.append("\nRECIEVED: " + std::to_string(time_ms));
 
                 ctl.mod(this->_stream.descriptor(), EPOLLOUT);
             } else if(res.closed()) {
@@ -69,6 +73,10 @@ public:
             ctl.mod(this->_stream.descriptor(), EPOLLIN);
         } else {
             while(!this->buffer.empty()) {
+                auto time_now = std::chrono::system_clock::now();
+                auto time_ms = std::chrono::duration_cast<std::chrono::microseconds>(time_now.time_since_epoch()).count();
+                this->buffer.append("\nSENDED: " + std::to_string(time_ms) + "\n");
+
                 net::IoResult res = this->_stream.write(buffer);
                 if(res.would_block()) return;
                 if(!res.ok()) {
