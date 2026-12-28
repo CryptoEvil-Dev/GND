@@ -2,21 +2,25 @@
     "stages": [{
         "threads": 1,
         "requests": 100,
-        "data": ["Hello epoll_bench"]
+        "data": ["Hello epoll_bench"],
+        "timeout": 5.0
     },
     {
         "threads": 2,
         "requests": 100,
-        "data": ["Hello epoll_bench"]
+        "data": ["Hello epoll_bench"],
+        "timeout": 5.0
     },
     {
         "threads": 4,
         "requests": 100,
-        "data": ["Hello epoll_bench"]
+        "data": ["Hello epoll_bench"],
+        "timeout": 5.0
     },
     {
         "threads": 8,
         "requests": 1024,
-        "data": ["{{ RANDOM(500) }}"]
+        "data": ["{{ RANDOM(500) }}"],
+        "timeout": 5.0
     }]
 }
