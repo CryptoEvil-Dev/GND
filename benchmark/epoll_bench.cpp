@@ -26,7 +26,6 @@
 
 #include <chrono>
 
-// TODO: Add a monotonically increasing timestamp's for fixed (packet recieved, packet sent).
 
 class StreamHandler : public event::IEventHandler {
 public:

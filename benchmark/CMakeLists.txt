@@ -22,10 +22,15 @@ else()
 endif()
 
 add_executable(epoll_bench epoll_bench.cpp)
+add_executable(io_uring_bench io_uring_bench.cpp)
 target_link_libraries(epoll_bench PRIVATE
     netlib
-    conflib
     eventlib
+    ${LIBURING_TARGET}
+)
+
+target_link_libraries(io_uring_bench PRIVATE
+    netlib
     ${LIBURING_TARGET}
 )
 
