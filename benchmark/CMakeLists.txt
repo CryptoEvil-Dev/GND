@@ -1,3 +1,25 @@
+    check_cxx_source_compiles([=[
+    #include <sys/types.h>
+    #include <sys/event.h>
+    int main() {
+        int fd = kqueue();
+        if (fd >= 0) {
+            struct kevent event;
+            return kevent(fd, &event, 0, &event, 1, nullptr) == -1;
+        }
+        return 0;
+    }
+]=] KQUEUE)
+
+if(KQUEUE)
+    add_executable(epoll_bench epoll_bench.cpp)
+    target_link_libraries(epoll_bench PRIVATE
+        netlib
+        eventlib
+        ${LIBURING_TARGET}
+    )
+else()
+
 find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
     pkg_check_modules(LIBURING QUIET IMPORTED_TARGET liburing)
@@ -44,3 +66,4 @@ foreach(config DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
         RUNTIME_OUTPUT_DIRECTORY_${config} "${CMAKE_BINARY_DIR}/benchmark"
     )
 endforeach()
+endif()
