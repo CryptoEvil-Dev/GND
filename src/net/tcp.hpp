@@ -47,6 +47,7 @@ class TcpStream {
 public:
     TcpStream(const TcpStream&) = delete;
     TcpStream(TcpStream&& other) noexcept;
+    TcpStream(const SocketAddr& raw_addr, const int fd) : peer(raw_addr), fd(fd) {};
 
     ~TcpStream();
 
