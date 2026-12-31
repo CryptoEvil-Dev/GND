@@ -19,46 +19,49 @@
 #include <conf/args.hpp>
 
 namespace conf {
-    ArgOpt* ArgParser::findByFlag(std::string_view flag) noexcept {
-        for(auto& opt : _options) {
-            if(std::find(opt.flags.begin(), opt.flags.end(), flag) != opt.flags.end()) {
-                return &opt;
-            }
-        }
-        return nullptr;
-    }
 
-    const ArgOpt* ArgParser::findByName(std::string_view name) const noexcept {
-        for(const auto& opt : _options) {
-            if(opt.name == name) return &opt;
-        }
-        return nullptr;
-    }
-
-    bool ArgParser::has(std::string_view name) const noexcept {
-        const ArgOpt* opt = findByName(name);
-        return opt && opt->value.has_value();
-    }
-
-    ArgParser& ArgParser::add_arg(const ArgOpt& arg) {
-        _options.push_back(std::move(arg));
-        return *this;
-    }
-
-    ArgParser& ArgParser::parse() {
-        for(size_t i = 0; i < args.size(); ++i) {
-            std::string_view token = args[i];
-
-            ArgOpt* opt = findByFlag(token);
-            if(!opt) {
-                throw std::invalid_argument("Unknown option: " + std::string(token));
-            }
-
-            if(i+1 >= args.size()) {
-                throw std::invalid_argument("Missing value for option: " + std::string(token));
-            }
-
-            opt->value = args[i+1];
+ArgOpt* ArgParser::findByFlag(std::string_view flag) noexcept {
+    for (auto& opt : _options) {
+        if (std::find(opt.flags.begin(), opt.flags.end(), flag) != opt.flags.end()) {
+            return &opt;
         }
     }
+    return nullptr;
 }
+
+const ArgOpt* ArgParser::findByName(std::string_view name) const noexcept {
+    for (const auto& opt : _options) {
+        if (opt.name == name) return &opt;
+    }
+    return nullptr;
+}
+
+bool ArgParser::has(std::string_view name) const noexcept {
+    const ArgOpt* opt = findByName(name);
+    return opt && opt->value.has_value();
+}
+
+ArgParser& ArgParser::add_arg(ArgOpt arg) {
+    _options.push_back(std::move(arg));
+    return *this;
+}
+
+ArgParser& ArgParser::parse() {
+    for (size_t i = 0; i < args.size(); ++i) {
+        std::string_view token = args[i];
+
+        ArgOpt* opt = findByFlag(token);
+        if (!opt) {
+            throw std::invalid_argument("Unknown option: " + std::string(token));
+        }
+
+        if (i + 1 >= args.size()) {
+            throw std::invalid_argument("Missing value for option: " + std::string(token));
+        }
+
+        opt->value = args[++i];
+    }
+    return *this;
+}
+
+} // namespace conf
