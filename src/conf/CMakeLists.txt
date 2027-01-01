@@ -1,8 +1,10 @@
 add_library(conflib STATIC 
     iconf.hpp
     yaml.hpp
+    args.hpp
     iconf.cpp
     yaml.cpp
+    args.cpp
 )
 
 include(FetchContent)
