@@ -2,6 +2,24 @@ add_executable(test_dpi_conf_yaml
     test_yaml.cpp
 )
 
+add_executable(test_dpi_argparse
+    test_argparse.cpp
+)
+
+add_executable(test_arg
+    test_arg.cpp
+)
+target_link_libraries(test_arg
+    PRIVATE
+        conflib
+        netlib
+)
+
+target_link_libraries(test_dpi_argparse
+    PRIVATE
+        GTest::gtest_main
+)
+
 target_link_libraries(test_dpi_conf_yaml
     PRIVATE
         GTest::gtest_main
