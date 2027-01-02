@@ -26,11 +26,48 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang
 endif()
 
 
+
+
+
+# TEMPORARY START
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(LIBURING QUIET IMPORTED_TARGET liburing)
+endif()
+
+if(TARGET PkgConfig::LIBURING)
+    set(LIBURING_TARGET PkgConfig::LIBURING)
+else()
+    find_path(LIBURING_INCLUDE_DIR NAMES liburing.h)
+    find_library(LIBURING_LIBRARY NAMES uring)
+
+    if(NOT LIBURING_INCLUDE_DIR OR NOT LIBURING_LIBRARY)
+        message(FATAL_ERROR "liburing was not found. Install liburing development files or configure with -DBUILD_BENCHMARKS=OFF.")
+    endif()
+
+    add_library(liburing::liburing UNKNOWN IMPORTED)
+    set_target_properties(liburing::liburing PROPERTIES
+        IMPORTED_LOCATION "${LIBURING_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${LIBURING_INCLUDE_DIR}"
+    )
+    set(LIBURING_TARGET liburing::liburing)
+endif()
+# TEMPORARY END
+
+
+
+
 add_subdirectory(src/net)
 add_subdirectory(src/conf)
 add_subdirectory(src/event)
+
+option(BUILD_BENCHMARKS "Build benchmark programs" ON)
+if(BUILD_BENCHMARKS)
+    add_subdirectory(benchmark)
+endif()
+
 add_executable(main main.cpp)
-target_link_libraries(main PRIVATE netlib conflib)
+target_link_libraries(main PRIVATE netlib conflib eventlib ${LIBURING_TARGET})
 
 option(BUILD_TESTING "Build the testing suite" ON)
 if(BUILD_TESTING)

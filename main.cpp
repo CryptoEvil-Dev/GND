@@ -17,61 +17,45 @@
  */
 
 #include <iostream>
-
-#include <thread>
-#include <conf/yaml.hpp>
-
-#include <net/addrs.hpp>
 #include <net/tcp.hpp>
+#include <liburing.h>
 
-#include <event/events.hpp>
+#include <cerrno>
+#include <cstring>
 
+int main([[__attribute_maybe_unused__]] int argc, [[__attribute_maybe_unused__]] char **argv) {
 
-class Bootstrap {
-public:
-    Bootstrap(int argc, char **argv) {
-        if(argc != 1) {
-            for(int i = 0; i < argc; ++i) {
-                if(argv[i] == "--config" || argv[i] == "-c") {
-                    this->_conf_path = argv[i+1];
-                    break;
-                }
-            }
-            if(!this->_conf_path.empty()) {
-                std::cerr << "Configuration file is not found!" << std::endl;
-                exit(1);
-            }
-        } else this->_conf_path = "/var/log/OpenDPI/default.yaml";
-        try {
-            this->_reader = std::make_unique<conf::RyamlConfigReader>(this->_conf_path);
-        } catch(const std::system_error& e) {
-            if(e.code() == std::errc::no_such_file_or_directory)
-                std::cerr << this->_conf_path << " is not exists" << std::endl;
-            if(e.code() == std::errc::permission_denied)
-                std::cerr << this->_conf_path << " is permission denied" << std::endl;
-            exit(1);
-        } catch (const std::runtime_error& e) {
-            std::cerr << this->_conf_path << " is undefined error: " << e.what() << std::endl;
-            exit(2);
-        }
+    net::TcpListener listener = net::TcpListener::bind("127.0.0.1:8089");
+    listener.set_nonblocking(true);
+
+    struct io_uring ring;
+    if(io_uring_queue_init(2048, &ring, 0) != 0) {
+        int err = errno;
+        throw std::runtime_error(std::format("[ERR] io_uring_queue_init(): ", strerror(err), " [code: ", err, "]"));
     }
-    Bootstrap(const Bootstrap&) = delete;
-    Bootstrap(Bootstrap&&) = delete;
-    ~Bootstrap() = default;
 
-    conf::IConfigReader* get_reader() {
-        return this->_reader.get();
-    };
+    struct io_uring_sqe *sqe = io_uring_get_sqe(&ring);
 
-private:
-    std::unique_ptr<conf::IConfigReader> _reader;
-    std::string _conf_path;
-};
+    net::SocketAddr sa;
+    int fd = -1;
+    {
+        struct sockaddr_in _sa;
+        socklen_t _sl = sizeof(_sa);
+        io_uring_prep_accept(sqe, listener.descriptor(), reinterpret_cast<sockaddr*>(&_sa), &_sl, SOCK_NONBLOCK | SOCK_CLOEXEC);
+        io_uring_sqe_set_data(sqe, &listener);
+        io_uring_submit(&ring);
 
-int main([[maybe_unused]]int argc, [[maybe_unused]]char **argv) {
-    Bootstrap bts(argc, argv);
-    // conf::RyamlConfigReader reader = bts.get_reader();
+        struct io_uring_cqe* cqe = nullptr;
+        io_uring_wait_cqe(&ring, &cqe);
+        if(cqe->res >= 0) {
+            fd = cqe->res;
+        }
+        io_uring_cqe_seen(&ring, cqe);
+        sa = net::SocketAddr(_sa);
+    }
+    net::TcpStream client = net::TcpStream(sa, fd);
 
+    
 
     return 0;
 }
